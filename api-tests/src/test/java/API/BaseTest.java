@@ -4,9 +4,10 @@ import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 
+import java.util.List;
+
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.*;
 
 public class BaseTest {
     protected static final String BASE = "https://restful-booker.herokuapp.com";
@@ -16,6 +17,14 @@ public class BaseTest {
             .setContentType("application/json")
             .addHeader("Accept", "application/json")
             .build();
+
+    List<Integer> listsBookings() {
+        List<Integer> count=given().baseUri(BASE)
+                .when().get("/booking")
+                .then().statusCode(200).body("size()", greaterThan(0))
+                .extract().jsonPath().getList("bookingid");
+        return count;
+    }
 
     void getbooking(int id,int Status){
         given().spec(req)
@@ -34,9 +43,7 @@ public class BaseTest {
               "additionalneeds": "Breakfast"
             }
             """;
-        int bookingid=given().baseUri(BASE)
-                .accept("application/json")
-                .contentType("application/json")
+        int bookingid=given().spec(req)
                 .body(body)
                 .when().post("/booking")
                 .then().statusCode(200)
@@ -56,16 +63,13 @@ public class BaseTest {
                 }
                 """;
 
-        Response response= given().baseUri(BASE)
-                .accept("application/json")
-                .contentType("application/json")
+        Response response= given().spec(req)
                 .body(credentials)
                 .when().post("/auth");
 
         String token=response
                 .then().statusCode(200)
                 .body("token",notNullValue()).extract().path("token");
-        System.out.println(token);
         return token;
     }
     void postBooking(int id,String token){

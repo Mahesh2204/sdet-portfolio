@@ -1,21 +1,16 @@
 package API;
 
-import io.restassured.builder.RequestSpecBuilder;
-import io.restassured.response.Response;
-import io.restassured.specification.RequestSpecification;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 
 class BookingTest extends BaseTest{
 
-    @Test
-    void listsBookings() {
-        given().baseUri(BASE)
-                .when().get("/booking")
-                .then().statusCode(200).body("size()", greaterThan(0));
-    }
 
     @Test
     void getsOneBooking() {
@@ -38,6 +33,14 @@ class BookingTest extends BaseTest{
     }
 
     @Test
+    void streamDistinctCountCheck(){
+        List<Integer> count=listsBookings();
+        long expected=count.stream().distinct().count();
+        long actual=count.size();
+        assertEquals(expected,actual);
+    }
+
+    @Test
     void BookingLifecycle(){
 
        int id= createBooking();
@@ -46,5 +49,6 @@ class BookingTest extends BaseTest{
        patchBooking(id,token);
        deleteBooking(id,token);
        getbooking(id,404);
+        streamDistinctCountCheck();
     }
 }
