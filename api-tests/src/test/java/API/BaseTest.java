@@ -2,6 +2,7 @@ package API;
 
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.response.Response;
+import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
 
 import java.util.List;
@@ -26,27 +27,18 @@ public class BaseTest {
         return count;
     }
 
-    void getbooking(int id,int Status){
-        given().spec(req)
+    ValidatableResponse getbooking(int id,int Status){
+         return given().spec(req)
                 .when().get("/booking/"+id)
                 .then().statusCode(Status);
     }
 
-    int createBooking(){
-        String body = """
-            {
-              "firstname": "Mahesh",
-              "lastname": "Test",
-              "totalprice": 100,
-              "depositpaid": true,
-              "bookingdates": { "checkin": "2027-01-10", "checkout": "2027-01-12" },
-              "additionalneeds": "Breakfast"
-            }
-            """;
+    int createBooking(String body,int statuscode){
+
         int bookingid=given().spec(req)
                 .body(body)
                 .when().post("/booking")
-                .then().statusCode(200)
+                .then().statusCode(statuscode)
                 .body("bookingid",notNullValue())
                 .body("booking.firstname",equalTo("Mahesh"))
                 .body("booking.bookingdates.checkin",equalTo("2027-01-10"))
@@ -55,62 +47,45 @@ public class BaseTest {
     }
 
 
-    String getToken(){
-        String credentials="""
-                {
-                "username":"admin",
-                "password":"password123"
-                }
-                """;
+    String getToken(String credentials,int statuscode){
+
 
         Response response= given().spec(req)
                 .body(credentials)
                 .when().post("/auth");
 
         String token=response
-                .then().statusCode(200)
+                .then().statusCode(statuscode)
                 .body("token",notNullValue()).extract().path("token");
         return token;
     }
-    void postBooking(int id,String token){
-        String UpdatedBody = """
-            {
-              "firstname": "Mahesh",
-              "lastname": "M",
-              "totalprice": 100,
-              "depositpaid": true,
-              "bookingdates": { "checkin": "2027-01-10", "checkout": "2027-01-12" },
-              "additionalneeds": "Breakfast"
-            }
-            """;
+    void putBooking(String UpdatedBody, int id,String token,int statuscode){
+
         given().spec(req)
                 .body(UpdatedBody)
                 .header("Cookie","token="+token)
                 .when().put("booking/"+id)
-                .then().statusCode(200)
+                .then().statusCode(statuscode)
                 .body("lastname",equalTo("M"));
 
     }
-    void patchBooking(int id, String token){
-        String patchBody= """
-                {
-                "firstname": "Maheshwar"
-                }""";
+    void patchBooking(String patchBody,int id, String token, int statuscode){
+
         String name=given().spec(req)
                 .body(patchBody)
                 .header("Cookie","token="+token)
                 .when().patch("/booking/"+id)
-                .then().statusCode(200)
+                .then().statusCode(statuscode)
                 .body("firstname",equalTo("Maheshwar"))
                 .extract().path("firstname");
         System.out.println(name);
 
     }
-    void deleteBooking(int id, String token){
+    void deleteBooking(int id, String token,int statuscode){
         given().spec(req)
                 .header("Cookie","token="+token)
                 .when().delete("/booking/"+id)
-                .then().statusCode(201);
+                .then().statusCode(statuscode);
 
     }
 }
